@@ -143,6 +143,10 @@ details summary{color:var(--navy)!important}
 .final textarea{background:rgba(255,255,255,.95)}
 @media(max-width:560px){.hero{padding:34px 20px 24px}.step{padding:18px 16px 14px}.sh .no{font-size:30px;min-width:40px}.sh h2{font-size:18px}}
 
+.banner{background:#fff4e5;border:1px solid #e8c27a;color:#6b4a12;border-radius:14px;padding:12px 16px;margin:12px 0;font-size:14px}
+.banner[hidden]{display:none}
+.bn-b{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+body.locked #steps,body.locked .hero .who,body.locked #choices{pointer-events:none;opacity:.45}
 /* ===== 年間計画（画面の重ね表示と印刷） ===== */
 #plan{display:none}
 body.show-plan .wrap{display:none}
@@ -301,24 +305,61 @@ const ta=(p,cls="",ph="")=>`<textarea class="${cls}" data-p="${p}" placeholder="
 const inp=(p,cls="w",ph="",type="text")=>`<input type="${type}" class="${cls}" data-p="${p}" value="${esc(get(p))}" placeholder="${esc(ph)}">`;
 const ind=s=>String(s||"").trim().replace(/\n/g,"\n  ");
 
-/* ---- 保存：鍵つきURLならサーバーへ、なければこの端末だけ ---- */
-const st=(t,err)=>{const e=document.getElementById("st");e.textContent=t;e.classList.toggle("err",!!err)};
-let saveTimer=null,dirty=false;
-function save(){D.savedAt=new Date().toISOString();try{localStorage.setItem(LKEY,JSON.stringify(D))}catch(e){}
- if(!TOKEN){st("この端末に保存しました");return}
- dirty=true;st("保存中…");clearTimeout(saveTimer);saveTimer=setTimeout(push,1200)}
-async function push(){try{const r=await fetch(`${WORKER}/plan/${TOKEN}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({json:JSON.stringify(D)})});
- if(!r.ok)throw new Error(r.status);dirty=false;const t=new Date();st(`保存しました ${t.getHours()}:${String(t.getMinutes()).padStart(2,"0")}`)}
- catch(e){st("保存できませんでした。通信を確かめてください（この端末には控えがあります）",true)}}
-window.addEventListener("beforeunload",e=>{if(dirty){push();e.preventDefault();e.returnValue=""}});
-async function load(){if(!TOKEN)return;st("読み込み中…");
- try{const r=await fetch(`${WORKER}/plan/${TOKEN}`);if(r.status===404){st("このURLは使えなくなっています。小池さんに新しいURLをもらってください",true);return}
-  if(!r.ok)throw new Error(r.status);const o=await r.json();let srv=null;try{srv=o.json?JSON.parse(o.json):null}catch(e){}
-  const loc=D.savedAt?D:null;const pick=(srv&&(!loc||(srv.savedAt||"")>=(loc.savedAt||"")))?srv:loc;
-  D=merge(pick);if(!D.name&&o.member)D.name=o.member;
-  st(o.updated_at?"保存されている内容を読み込みました":"はじめまして。書いた内容は自動で保存されます");
-  if(pick===loc&&loc&&srv!==loc){save()}}
- catch(e){st("読み込めませんでした。この端末の控えを表示しています",true)}}
+/* ---- 保存：鍵つきURLならサーバーへ、なければこの端末だけ ----
+   消さないための決まり
+   1. 読み込みに成功するまで、サーバーへは書かない（空の画面で上書きしない）
+   2. 最後に知っているサーバーの保存時刻（_base）と食い違えば上書きせず、どちらを残すか本人に選んでもらう
+   3. 送れなかった分はこの端末に残し、送れるまで自動で送り直す。画面を閉じる・切り替えるときも送る
+   4. サーバー側でも、上書きの前の中身を履歴に残す */
+const st=(t,err)=>{const e=document.getElementById("st");if(e){e.textContent=t;e.classList.toggle("err",!!err)}};
+const hm=()=>{const t=new Date();return `${t.getHours()}:${String(t.getMinutes()).padStart(2,"0")}`};
+const READONLY=VIEW==="plan";
+let saveTimer=null,retryTimer=null,dirty=false,ready=!TOKEN,busy=false,seq=0;
+function keepLocal(){try{localStorage.setItem(LKEY,JSON.stringify(D))}catch(e){}}
+function backup(obj,tag){try{const k=LKEY+"_bk";const a=JSON.parse(localStorage.getItem(k)||"[]");a.unshift({at:new Date().toISOString(),tag,d:obj});localStorage.setItem(k,JSON.stringify(a.slice(0,5)))}catch(e){}}
+function banner(html){let b=document.getElementById("banner");if(!b){b=document.createElement("div");b.id="banner";b.className="banner";const app=document.getElementById("app");app.insertBefore(b,app.querySelector(".bar"))}b.innerHTML=html||"";b.hidden=!html}
+function save(){if(READONLY)return;D.savedAt=new Date().toISOString();seq++;keepLocal();
+ if(!TOKEN){st("この端末に保存しました "+hm());return}
+ dirty=true;if(!ready){st("読み込みが終わっていないため、送るのを待っています（この端末には残っています）",true);return}
+ st("保存中…");clearTimeout(saveTimer);saveTimer=setTimeout(push,1000)}
+async function push(opt={}){
+ if(!TOKEN||READONLY||!ready)return false;
+ if(busy){clearTimeout(saveTimer);saveTimer=setTimeout(push,600);return false}
+ clearTimeout(saveTimer);clearTimeout(retryTimer);busy=true;const mySeq=seq;const snap=JSON.stringify(D);
+ try{const r=await fetch(`${WORKER}/plan/${TOKEN}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({json:snap,base:D._base||""}),keepalive:!!opt.keepalive&&snap.length<60000});
+  if(r.status===409){busy=false;conflict(await r.json());return false}
+  if(r.status===404){busy=false;banner("このURLは使えなくなっています。書いた内容はこの端末に残っています。小池さんに新しいURLをもらってください。");st("保存できませんでした",true);return false}
+  if(!r.ok)throw new Error(r.status);
+  const o=await r.json();D._base=o.updated_at;keepLocal();busy=false;
+  if(seq===mySeq){dirty=false;st("保存しました "+hm())}else{saveTimer=setTimeout(push,600)}
+  return true}
+ catch(e){busy=false;st("保存できませんでした。通信が戻ったら自動で送り直します（この端末には残っています）",true);retryTimer=setTimeout(push,8000);return false}}
+function conflict(o){backup(JSON.parse(JSON.stringify(D)),"conflict");keepLocal();st("ほかの画面・端末で、先に保存された内容があります",true);
+ window._cf=o;banner(`ほかの画面・端末で、先に保存された内容があります。どちらを残すか選んでください。いまの画面の内容は、この端末に控えとして残しています。<div class="bn-b"><button class="pri" onclick="cfMine()">この画面の内容で保存する</button><button onclick="cfTheirs()">先に保存された内容を表示する</button></div>`)}
+function cfMine(){const o=window._cf;D._base=o.updated_at||"";banner("");dirty=true;push()}
+function cfTheirs(){const o=window._cf;let srv=null;try{srv=o.json?JSON.parse(o.json):null}catch(e){}D=merge(srv);D._base=o.updated_at||"";keepLocal();dirty=false;banner("");build();st("先に保存された内容を表示しています")}
+function restoreLocal(){const b=JSON.parse(localStorage.getItem(LKEY+"_bk")||"[]")[0];if(!b)return;const base=D._base;D=merge(b.d);D._base=base;banner("");build();save()}
+window.addEventListener("beforeunload",e=>{if(dirty&&TOKEN){push({keepalive:true});e.preventDefault();e.returnValue=""}});
+window.addEventListener("pagehide",()=>{if(dirty)push({keepalive:true})});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&dirty)push({keepalive:true})});
+window.addEventListener("online",()=>{if(dirty)push()});
+async function load(){if(!TOKEN)return true;st("読み込み中…");
+ try{const r=await fetch(`${WORKER}/plan/${TOKEN}`,{cache:"no-store"});
+  if(r.status===404){banner("このURLは使えなくなっています。小池さんに新しいURLをもらってください。");document.body.classList.add("locked");st("",true);return false}
+  if(!r.ok)throw new Error(r.status);
+  const o=await r.json();let srv=null;try{srv=o.json?JSON.parse(o.json):null}catch(e){}
+  const at=o.updated_at||"";const loc=D.savedAt?JSON.parse(JSON.stringify(D)):null;
+  // この端末に、サーバーへまだ届いていない書き込みがあるか（サーバーがその後変わっておらず、この端末のほうが新しい）
+  const unsent=loc&&(loc._base||"")===at&&(!srv||(loc.savedAt||"")>(srv.savedAt||""));
+  if(unsent){D=merge(loc);D._base=at;ready=true;if(!READONLY){dirty=true;push()}}
+  else{
+   const lost=loc&&(loc._base||"")!==at&&(!srv||(loc.savedAt||"")>(srv.savedAt||""));
+   if(lost)backup(loc,"replaced-by-server");
+   D=merge(srv);D._base=at;ready=true;if(!READONLY)keepLocal();
+   if(lost&&!READONLY)banner(`この端末に、まだ送れていなかった書き込みが残っていました。別の端末で新しく保存されていたので、そちらを表示しています。<div class="bn-b"><button onclick="restoreLocal()">この端末の書き込みに戻す</button><button onclick="banner('')">このままでよい</button></div>`)}
+  if(!D.name&&o.member)D.name=o.member;
+  st(at?"保存されている内容を読み込みました":"はじめまして。書いた内容は自動で保存されます");return true}
+ catch(e){banner(`読み込めませんでした。通信を確かめて <button onclick="location.reload()">もう一度読み込む</button> を押してください。読み込めるまで書き込みはできません（前に書いた内容が消えないようにするためです）。`);document.body.classList.add("locked");st("読み込めませんでした",true);return false}}
 
 function timeCalc(){const t=D.time;const awake=(24-num(t.sleep))*7;const free=Math.max(0,awake-num(t.e)-num(t.life));const use=free*num(t.use)/100;const koma=use/2;
  return{free,use,koma,month:koma*4.3,split:Object.fromEntries(Object.entries(t.split).map(([k,v])=>[k,koma*4.3*num(v)/100]))}}
@@ -443,7 +484,7 @@ function updCalc(){const c=timeCalc();
 function build(){let h="",ph="";
  STEPS.forEach((s,i)=>{if(s.ph!==ph){ph=s.ph;h+=`<div class="phase">${ph.replace(/^\d+\s*/,"")}</div>`}
   h+=`<section class="step" id="s${i}" style="--c:${s.c}"><div class="sh"><span class="no">${String(i+1).padStart(2,"0")}</span><h2>${s.t}</h2><span class="ok2">記入済み</span><span class="mn2">約${s.min}分</span></div><p class="why">${s.why}</p><div class="goal"><b>このステップで明確にすること</b><ul>${s.goal.map(g=>`<li>${g}</li>`).join("")}</ul></div>${s.html()}
-  <div class="stools"><button class="pri" data-copy="${i}">このステップを文面でコピー</button><button data-copya="${i}">書き込みも含めてコピー</button></div></section>`});
+  <div class="stools"><button class="navy" data-save="${i}">このステップを保存</button><button class="pri" data-copy="${i}">このステップを文面でコピー</button><button data-copya="${i}">書き込みも含めてコピー</button></div></section>`});
  document.getElementById("steps").innerHTML=h;
  document.querySelectorAll(".who [data-p]").forEach(e=>e.value=get(e.dataset.p)??"");
  document.getElementById("choices").innerHTML=`<b>はじめに選ぶこと</b>（あとから変えられます）<br>
@@ -535,6 +576,9 @@ document.addEventListener("input",e=>{const p=e.target.dataset.p;if(!p)return;le
 document.addEventListener("change",e=>{const p=e.target.dataset.p;if(!p)return;if(p==="team.n"){document.getElementById("people").innerHTML=peopleHTML();save()}if(e.target.tagName==="SELECT"){set(p,e.target.value);save();updCalc();upd()}});
 document.addEventListener("change",e=>{if(e.target.dataset.radio){set(e.target.dataset.radio,e.target.value);save();const y=scrollY;build();scrollTo(0,y);return}const c=e.target.dataset.chk;if(!c)return;set(c,e.target.checked);save();const y=scrollY;build();scrollTo(0,y)});
 document.addEventListener("click",e=>{const b=e.target;
+ if(b.dataset.save!==undefined){(async()=>{if(READONLY)return;if(!TOKEN){save();b.textContent="この端末に保存しました "+hm();return}
+  if(!ready){b.textContent="読み込み中のため保存できません";return}
+  D.savedAt=new Date().toISOString();seq++;keepLocal();dirty=true;b.textContent="保存中…";const ok=await push();b.textContent=ok?"保存しました "+hm():"保存できませんでした（この端末には残っています）";setTimeout(()=>b.textContent="このステップを保存",4000)})();return}
  if(b.dataset.add){const p=b.dataset.add;get(p).push(p==="dreams"?blankDream():p==="work"?{n:"",m:""}:p==="money.items"?{n:"",k:"S",v:""}:{n:""});save();const y=scrollY;build();scrollTo(0,y)}
  else if(b.dataset.del){const ks=b.dataset.del.split(".");const i=+ks.pop();get(ks.join(".")).splice(i,1);save();const y=scrollY;build();scrollTo(0,y)}
  else if(b.dataset.copy!==undefined)copy(stepText(+b.dataset.copy,false),b,"このステップを文面でコピー");
