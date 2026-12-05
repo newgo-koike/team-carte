@@ -68,6 +68,81 @@ button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(-
 #sum{width:100%;height:280px;font:12.5px/1.6 ui-monospace,monospace}
 .ok{color:var(--green)}.ng{color:var(--red)}
 
+/* ===== 入力画面のデザイン（年間計画と同じ紺と金でそろえる） ===== */
+:root{--bg:#f2f0eb;--ink:#1c2533;--sub:#667085;--line:#e2e0da;--soft:#f6f5f1;--navy:#1f3550;--navy2:#2c4a6e;--gold2:#b8913f;--gold-soft:#f7f0e1}
+body{background:radial-gradient(1200px 500px at 85% -10%,#e9e2d1 0,transparent 60%),var(--bg)}
+.wrap{max-width:900px;padding:0 16px 100px}
+.hero{position:relative;margin:0 -16px 18px;padding:44px 28px 30px;color:#fff;background:linear-gradient(135deg,#16273d 0%,#1f3550 55%,#2c4a6e 100%);border-radius:0 0 28px 28px;overflow:hidden}
+.hero::before{content:"";position:absolute;right:-80px;top:-80px;width:320px;height:320px;border-radius:50%;border:1px solid rgba(232,214,172,.25)}
+.hero::after{content:"";position:absolute;right:30px;top:40px;width:150px;height:150px;border-radius:50%;border:1px solid rgba(232,214,172,.35)}
+.hero .eb{font-size:12px;letter-spacing:.38em;color:#e3c98f;font-weight:700}
+.hero h1{font-family:"Shippori Mincho",serif;font-size:clamp(30px,6vw,44px);line-height:1.25;margin:8px 0 10px;font-weight:700;color:#fff}
+.hero h1 span{color:#e3c98f}
+.hero p{color:rgba(255,255,255,.82);font-size:14.5px;max-width:620px;margin:0 0 16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.chips span{font-size:12.5px;border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:3px 12px;color:#fff;background:rgba(255,255,255,.06)}
+.hero .who{display:flex;gap:12px;flex-wrap:wrap;margin:0;position:relative;z-index:1}
+.hero .who label{font-size:12.5px;color:rgba(255,255,255,.75);display:flex;flex-direction:column;gap:4px}
+.hero .who input{background:rgba(255,255,255,.95);border:0;border-radius:10px;padding:8px 12px;font-size:15px;color:var(--ink)}
+.bar{position:sticky;top:0;z-index:20;margin:0 -16px 14px;padding:10px 16px;background:rgba(242,240,235,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.prog{flex:1;min-width:180px}
+.prog .pt{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin-bottom:4px}
+.prog .pt b{color:var(--navy);font-size:13px}
+.prog .tr{height:7px;background:#e4e1d9;border-radius:99px;overflow:hidden}
+.prog .tr i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold2),#d9b866);border-radius:99px;transition:width .5s ease}
+.bar .st{font-size:12px;color:var(--sub);margin:0;width:100%;order:3}
+.bar .st.err{color:var(--red)}
+#choices{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 18px;box-shadow:0 2px 10px rgba(28,37,51,.04)}
+#choices b{color:var(--navy)}
+#choices label{font-weight:700;color:var(--navy)}
+.secttl{font-family:"Shippori Mincho",serif;font-size:20px;color:var(--navy);margin:26px 0 8px;display:flex;align-items:center;gap:10px}
+.secttl::after{content:"";flex:1;height:1px;background:var(--line)}
+.road{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin:6px 0 10px}
+.road a{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;text-decoration:none;color:var(--ink);transition:transform .15s,box-shadow .15s}
+.road a:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(28,37,51,.08)}
+.road .no{font-family:"Shippori Mincho",serif;font-size:20px;color:var(--gold2);line-height:1;min-width:28px}
+.road .tt{font-weight:700;font-size:14px;display:block}
+.road .gg{font-size:12px;color:var(--sub);line-height:1.5;display:block}
+.road .mm{margin-left:auto;font-size:11.5px;color:var(--sub);white-space:nowrap}
+.road a.done{border-color:#d9c48f;background:linear-gradient(0deg,#fffdf8,#fff)}
+.road a.done .no{color:#fff;background:var(--gold2);border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:13px}
+.phase{font-size:12px;letter-spacing:.3em;color:var(--gold2);margin:34px 0 10px;display:flex;align-items:center;gap:10px}
+.phase::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#d9c48f,transparent)}
+.step{background:#fff;border:1px solid var(--line);border-left:0;border-radius:20px;padding:22px 22px 18px;margin-bottom:16px;box-shadow:0 2px 14px rgba(28,37,51,.05);position:relative;scroll-margin-top:80px}
+.sh{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+.sh .no{font-family:"Shippori Mincho",serif;font-size:38px;line-height:1;color:var(--gold2);font-weight:700;min-width:52px}
+.sh h2{font-size:20px;margin:0;color:var(--navy);font-weight:700}
+.sh .mn2{font-size:12px;color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:2px 10px;margin-left:auto;white-space:nowrap}
+.sh .ok2{display:none;font-size:12px;color:#fff;background:var(--gold2);border-radius:999px;padding:2px 10px;white-space:nowrap}
+.step.done .sh .ok2{display:inline-block}
+.why{font-size:14px;color:var(--sub);margin:0 0 12px}
+.goal{background:var(--gold-soft);border:0;border-radius:12px;padding:10px 14px;margin:0 0 14px}
+.goal b{color:#8a6a24;font-size:13px;letter-spacing:.05em}
+.goal ul{margin:4px 0 0;padding-left:20px;font-size:13.5px}
+.lb{color:var(--navy);font-size:14.5px;margin:16px 0 4px}
+textarea,input,select{background:#fbfaf7;border:1px solid #dedad0;border-radius:10px;padding:7px 10px}
+textarea:focus,input:focus,select:focus{outline:none;border-color:var(--gold2);box-shadow:0 0 0 3px rgba(184,145,63,.18);background:#fff}
+table.t th{color:var(--sub)}
+.box{background:var(--soft);border-radius:12px}
+.res div{border:1px solid var(--line)}
+.res b{color:var(--navy)}
+.person{border-radius:14px;background:#fcfbf8}
+.person b{color:var(--gold2)}
+button{transition:transform .1s,box-shadow .15s}
+button:active{transform:scale(.98)}
+.pri{background:var(--navy);border-color:var(--navy)}
+.navy{background:linear-gradient(135deg,var(--gold2),#cfa955);border-color:transparent;color:#fff;font-weight:700;box-shadow:0 4px 12px rgba(184,145,63,.3)}
+.add{border-style:dashed;color:var(--navy)}
+details summary{color:var(--navy)!important}
+.final{background:linear-gradient(135deg,#16273d,#2c4a6e);color:#fff;border:0;text-align:left}
+.final h2{color:#fff;font-family:"Shippori Mincho",serif;font-size:24px;margin:0 0 6px}
+.final p{color:rgba(255,255,255,.8);font-size:14px;margin:0 0 14px}
+.final .navy{font-size:16px;padding:10px 22px}
+.final details{margin-top:14px}
+.final details summary{color:#e3c98f!important;cursor:pointer;font-size:13.5px}
+.final textarea{background:rgba(255,255,255,.95)}
+@media(max-width:560px){.hero{padding:34px 20px 24px}.step{padding:18px 16px 14px}.sh .no{font-size:30px;min-width:40px}.sh h2{font-size:18px}}
+
 /* ===== 年間計画（画面の重ね表示と印刷） ===== */
 #plan{display:none}
 body.show-plan .wrap{display:none}
@@ -163,21 +238,27 @@ body.embed .pv-bar{display:none}
 </head>
 <body>
 <div class="wrap" id="app">
-<div class="bar"><span class="st" id="st">この端末に保存されます</span><button class="navy" id="bPlan">年間計画を見る・PDFにする</button></div>
-<h1>1年の計画シート</h1>
-<p class="lead">来年1年の計画を、約1時間で書き上げるためのシートです。上から順に書いていきます。きれいに書かなくて大丈夫です。書いた内容は自動で保存され、あとから何度でも開いて直せます。書き終わったら「年間計画を見る・PDFにする」で、1冊の年間計画にまとまります。</p>
-<div class="who"><label>お名前 <input id="nm" data-p="name" class="w" style="width:200px"></label><label>計画の年 <input data-p="year" class="n" type="number"></label></div>
-<div class="box" id="choices"></div>
+<header class="hero">
+ <div class="eb">ANNUAL PLAN</div>
+ <h1><span id="hYear"></span>年を、<br>自分でデザインする。</h1>
+ <p>どうありたいか、何を叶えるか、どれだけ稼ぎ、どう動くか。10のステップに答えていくと、あなただけの年間計画ができあがります。きれいに書かなくて大丈夫です。</p>
+ <div class="chips"><span>10ステップ</span><span>約1時間</span><span>自動で保存</span><span>最後にPDFの年間計画</span></div>
+ <div class="who"><label>お名前<input id="nm" data-p="name" style="width:220px"></label><label>計画の年<input data-p="year" type="number" style="width:110px"></label></div>
+</header>
+<div class="bar"><div class="prog"><div class="pt"><span>すすみ具合</span><b id="pgT">0 / 10</b></div><div class="tr"><i id="pgB"></i></div></div><button class="navy" id="bPlan">年間計画を見る</button><span class="st" id="st">この端末に保存されます</span></div>
+<div id="choices"></div>
 
-<h2 style="font-size:17px;margin:14px 0 0">全体の地図：何を明確にすれば終わりか</h2>
-<div class="scroll"><table class="ov" id="ov"></table></div>
+<div class="secttl">10ステップの道のり</div>
+<div class="road" id="ov"></div>
 <div id="steps"></div>
 
-<div class="step" style="--c:var(--ink)">
-<h2>できあがった計画のまとめ（文字）</h2>
-<p class="why">書き込んだ内容が文字でまとまります。LINE などに貼るとき用です。</p>
-<div class="stools"><button class="pri" id="bCopy">まとめをコピー</button><button class="navy" id="bPlan2">年間計画を見る・PDFにする</button></div>
-<textarea id="sum" readonly style="margin-top:10px"></textarea>
+<div class="step final">
+<h2>おつかれさまでした。</h2>
+<p>書いた内容が、1冊の年間計画（A4・3枚）にまとまります。PDFに保存して、目につくところに置いておきましょう。</p>
+<div class="stools"><button class="navy" id="bPlan2">年間計画を見る・PDFにする</button></div>
+<details><summary>文字のまとめ（LINE などに貼るとき用）</summary>
+<div class="stools"><button id="bCopy">まとめをコピー</button></div>
+<textarea id="sum" readonly style="margin-top:10px;height:240px"></textarea></details>
 </div>
 </div>
 
@@ -360,8 +441,8 @@ function updCalc(){const c=timeCalc();
  const mc=moneyCalc();const mr=document.getElementById("moneyRes");if(mr)mr.innerHTML=moneyRes(mc);const mt=document.getElementById("mTot");if(mt)mt.textContent=r1(mc.tot);
  D.work.forEach((w,i)=>{const e=document.getElementById("wk"+i);if(e)e.textContent=w.m?r1(num(w.m)/4.3):"";const y=document.getElementById("wy"+i);if(y)y.textContent=w.m?r1(num(w.m)*12):""})}
 function build(){let h="",ph="";
- STEPS.forEach((s,i)=>{if(s.ph!==ph){ph=s.ph;h+=`<div class="phase">${ph}</div>`}
-  h+=`<section class="step" id="s${i}" style="--c:${s.c}"><h2>ステップ${i+1}　${s.t}<small>約${s.min}分</small></h2><p class="why">${s.why}</p><div class="goal"><b>このステップで明確にすること</b><ul>${s.goal.map(g=>`<li>${g}</li>`).join("")}</ul></div>${s.html()}
+ STEPS.forEach((s,i)=>{if(s.ph!==ph){ph=s.ph;h+=`<div class="phase">${ph.replace(/^\d+\s*/,"")}</div>`}
+  h+=`<section class="step" id="s${i}" style="--c:${s.c}"><div class="sh"><span class="no">${String(i+1).padStart(2,"0")}</span><h2>${s.t}</h2><span class="ok2">記入済み</span><span class="mn2">約${s.min}分</span></div><p class="why">${s.why}</p><div class="goal"><b>このステップで明確にすること</b><ul>${s.goal.map(g=>`<li>${g}</li>`).join("")}</ul></div>${s.html()}
   <details style="margin-top:8px;font-size:13.5px"><summary style="cursor:pointer;color:var(--blue);font-weight:700">考えるときのコツ</summary><ul>${s.tips.map(t=>`<li>${t}</li>`).join("")}</ul></details>
   <div class="stools"><button class="pri" data-copy="${i}">このステップを文面でコピー</button><button data-copya="${i}">書き込みも含めてコピー</button></div></section>`});
  document.getElementById("steps").innerHTML=h;
@@ -369,14 +450,17 @@ function build(){let h="",ph="";
  document.getElementById("choices").innerHTML=`<b>はじめに選ぶこと</b>（あとから変えられます）<br>
   <label><input type="checkbox" data-chk="team.on"${D.team.on?" checked":""}> チームをつくることも目指す</label>　→ ステップ4にB収入（自分が動かなくても入る収入）の欄、ステップ5にチームの姿の欄が出ます`;
  const tot=STEPS.reduce((a,s)=>a+s.min,0);
- document.getElementById("ov").innerHTML=`<tr><th>ステップ</th><th>明確にすること</th><th>時間</th></tr>`+STEPS.map((s,i)=>`<tr><td><a href="#s${i}">${i+1} ${s.t}</a></td><td>${s.goal.join("／")}</td><td>${s.min}分</td></tr>`).join("")+`<tr><td>合計</td><td></td><td>約${tot}分</td></tr>`;
+ document.getElementById("ov").innerHTML=STEPS.map((s,i)=>`<a href="#s${i}" data-ov="${i}"><span class="no">${String(i+1).padStart(2,"0")}</span><span><span class="tt">${s.t}</span><span class="gg">${s.goal.join("／")}</span></span><span class="mm">${s.min}分</span></a>`).join("");
  updCalc();upd()}
 function stepText(i,withAns){const s=STEPS[i];const T=[`【ステップ${i+1}／${STEPS.length}】${s.t}（約${s.min}分）`,"",s.why,"","■ このステップで明確にすること",...s.goal.map(g=>"・"+g),"","■ 書くこと",...s.ask.map((a,j)=>`${j+1}. ${a}`)];
  if(withAns){const a=s.ans();T.push("","■ 書いたこと",...(a.length?a:["（未記入）"]))}
  T.push("","■ 考えるときのコツ",...s.tips.map(t=>"・"+t));
  if(!withAns&&i<STEPS.length-1)T.push("",`書けたら送ってください。次は「${STEPS[i+1].t}」です。`);
  return T.join("\n")}
-function upd(){const T=[`${D.year}年の計画${D.name?"（"+D.name+"）":""}`,""];STEPS.forEach((s,i)=>{const a=s.ans();if(a.length)T.push(`■ ${i+1}. ${s.t}`,...a,"")});
+function upd(){let dn=0;STEPS.forEach((s,i)=>{const d=s.id==="time"?JSON.stringify(D.time)!==JSON.stringify(D0().time):s.ans().length>0;if(d)dn++;document.getElementById("s"+i)?.classList.toggle("done",d);const o=document.querySelector(`[data-ov="${i}"]`);if(o){o.classList.toggle("done",d);o.querySelector(".no").textContent=d?"済":String(i+1).padStart(2,"0")}});
+ const pt=document.getElementById("pgT");if(pt)pt.textContent=`${dn} / ${STEPS.length}`;const pb=document.getElementById("pgB");if(pb)pb.style.width=(dn/STEPS.length*100)+"%";
+ const hy=document.getElementById("hYear");if(hy)hy.textContent=D.year;
+const T=[`${D.year}年の計画${D.name?"（"+D.name+"）":""}`,""];STEPS.forEach((s,i)=>{const a=s.ans();if(a.length)T.push(`■ ${i+1}. ${s.t}`,...a,"")});
  document.getElementById("sum").value=T.length>2?T.join("\n"):"まだ何も書き込まれていません"}
 function copy(v,btn,label){const done=()=>{btn.textContent="コピーしました";setTimeout(()=>btn.textContent=label,1500)};
  (navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(done)
