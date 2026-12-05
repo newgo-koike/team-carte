@@ -443,7 +443,6 @@ function updCalc(){const c=timeCalc();
 function build(){let h="",ph="";
  STEPS.forEach((s,i)=>{if(s.ph!==ph){ph=s.ph;h+=`<div class="phase">${ph.replace(/^\d+\s*/,"")}</div>`}
   h+=`<section class="step" id="s${i}" style="--c:${s.c}"><div class="sh"><span class="no">${String(i+1).padStart(2,"0")}</span><h2>${s.t}</h2><span class="ok2">記入済み</span><span class="mn2">約${s.min}分</span></div><p class="why">${s.why}</p><div class="goal"><b>このステップで明確にすること</b><ul>${s.goal.map(g=>`<li>${g}</li>`).join("")}</ul></div>${s.html()}
-  <details style="margin-top:8px;font-size:13.5px"><summary style="cursor:pointer;color:var(--blue);font-weight:700">考えるときのコツ</summary><ul>${s.tips.map(t=>`<li>${t}</li>`).join("")}</ul></details>
   <div class="stools"><button class="pri" data-copy="${i}">このステップを文面でコピー</button><button data-copya="${i}">書き込みも含めてコピー</button></div></section>`});
  document.getElementById("steps").innerHTML=h;
  document.querySelectorAll(".who [data-p]").forEach(e=>e.value=get(e.dataset.p)??"");
@@ -454,7 +453,6 @@ function build(){let h="",ph="";
  updCalc();upd()}
 function stepText(i,withAns){const s=STEPS[i];const T=[`【ステップ${i+1}／${STEPS.length}】${s.t}（約${s.min}分）`,"",s.why,"","■ このステップで明確にすること",...s.goal.map(g=>"・"+g),"","■ 書くこと",...s.ask.map((a,j)=>`${j+1}. ${a}`)];
  if(withAns){const a=s.ans();T.push("","■ 書いたこと",...(a.length?a:["（未記入）"]))}
- T.push("","■ 考えるときのコツ",...s.tips.map(t=>"・"+t));
  if(!withAns&&i<STEPS.length-1)T.push("",`書けたら送ってください。次は「${STEPS[i+1].t}」です。`);
  return T.join("\n")}
 function upd(){let dn=0;STEPS.forEach((s,i)=>{const d=s.id==="time"?JSON.stringify(D.time)!==JSON.stringify(D0().time):s.ans().length>0;if(d)dn++;document.getElementById("s"+i)?.classList.toggle("done",d);const o=document.querySelector(`[data-ov="${i}"]`);if(o){o.classList.toggle("done",d);o.querySelector(".no").textContent=d?"済":String(i+1).padStart(2,"0")}});
