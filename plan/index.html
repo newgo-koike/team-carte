@@ -167,6 +167,7 @@ body.embed .pv-bar{display:none}
 <h1>1年の計画シート</h1>
 <p class="lead">来年1年の計画を、約1時間で書き上げるためのシートです。上から順に書いていきます。きれいに書かなくて大丈夫です。書いた内容は自動で保存され、あとから何度でも開いて直せます。書き終わったら「年間計画を見る・PDFにする」で、1冊の年間計画にまとまります。</p>
 <div class="who"><label>お名前 <input id="nm" data-p="name" class="w" style="width:200px"></label><label>計画の年 <input data-p="year" class="n" type="number"></label></div>
+<div class="box" id="choices"></div>
 
 <h2 style="font-size:17px;margin:14px 0 0">全体の地図：何を明確にすれば終わりか</h2>
 <div class="scroll"><table class="ov" id="ov"></table></div>
@@ -198,7 +199,7 @@ const D0=()=>({
  wheel:Object.fromEntries(WHEEL.map(k=>[k,{now:"",goal:"",text:""}])),scene:"",
  dreams:[blankDream(),blankDream(),blankDream(),blankDream(),blankDream()],
  theme:{word:"",text:""},
- money:{s:"",useB:false,b:"",base:"biz",total:"",items:[{n:"",k:"S",v:""},{n:"",k:"S",v:""},{n:"",k:"S",v:""}],other:[{n:""},{n:""}]},
+ money:{base:"all",salary:"",bizYear:"",s:"",b:"",items:[{n:"",k:"S",v:""},{n:"",k:"S",v:""},{n:"",k:"S",v:""}],other:[{n:""},{n:""}]},
  team:{on:false,n:"",want:"",people:[]},
  habits:"",
  time:{sleep:7,e:50,life:30,use:70,split:{S:50,B:30,L:10,O:10}},
@@ -240,9 +241,9 @@ async function load(){if(!TOKEN)return;st("読み込み中…");
 
 function timeCalc(){const t=D.time;const awake=(24-num(t.sleep))*7;const free=Math.max(0,awake-num(t.e)-num(t.life));const use=free*num(t.use)/100;const koma=use/2;
  return{free,use,koma,month:koma*4.3,split:Object.fromEntries(Object.entries(t.split).map(([k,v])=>[k,koma*4.3*num(v)/100]))}}
-function moneyCalc(){const m=D.money;const bOn=!!m.useB;const biz=(num(m.s)+(bOn?num(m.b):0))*12;const tot=num(m.total);
- const iS=m.items.filter(x=>!bOn||x.k!=="B").reduce((a,x)=>a+num(x.v),0),iB=bOn?m.items.filter(x=>x.k==="B").reduce((a,x)=>a+num(x.v),0):0;
- return{biz,tot,gap:tot-biz,iS,iB}}
+function moneyCalc(){const m=D.money;const bOn=!!D.team.on;const all=m.base==="all";const sal=all?num(m.salary):0,by=num(m.bizYear),tot=sal+by;
+ const month=num(m.s)+(bOn?num(m.b):0);const iS=m.items.filter(x=>!bOn||x.k!=="B").reduce((a,x)=>a+num(x.v),0),iB=bOn?m.items.filter(x=>x.k==="B").reduce((a,x)=>a+num(x.v),0):0;
+ return{all,sal,by,tot,month,biz:month*12,iS,iB}}
 const SPL={S:"自分で稼ぐ（面談・デイツーなど）",B:"チームを育てる（同席・振り返り・相談）",L:"学び",O:"その他"};
 const SPLC={S:"#1f3550",B:"#b8913f",L:"#5d8a9e",O:"#c9ced6"};
 const Q=[["q1","3月末"],["q2","6月末"],["q3","9月末"],["q4","12月末"]];
@@ -274,22 +275,27 @@ const STEPS=[
  ans:()=>[D.theme.word.trim()?`・テーマ：${D.theme.word.trim()}`:"",D.theme.text.trim()?`・${ind(D.theme.text)}`:""].filter(Boolean),
  tips:["事業の目標ではなく「自分の1年」の言葉にする"]},
 {id:"money",ph:"2 1年の骨組み",c:"var(--gold)",t:"お金の目標",min:8,
- why:"事業で毎月いくら稼ぐか（S収入：自分で動いて稼ぐ収入）と、その内訳（どこから毎月いくら）を決めます。自分が動かなくても入る収入（B収入）を目指す人は、チェックを入れると欄が出ます。年収の目標は、事業だけで数えるか、サラリーと合わせて数えるかを選べます。",
- goal:["S収入を毎月いくら（目指す人はB収入も）","その内訳（出どころごとの月額）","年収の目標と、その数え方（事業だけ／サラリーと合わせて）","そのほかに追いたいお金の目標（あれば）"],
- html:()=>{const bOn=!!D.money.useB;return `<div class="row"><label>S収入（月）${inp("money.s","n","","number")} 万円</label>${bOn?`<label>B収入（月）${inp("money.b","n","","number")} 万円</label>`:""}</div>
-  <div class="row"><label><input type="checkbox" data-chk="money.useB"${bOn?" checked":""}> B収入（自分が動かなくても入る収入）も目指す</label></div>
-  <label class="lb">内訳（どこから毎月いくら）</label><span class="hint">例：転職の支援 15万／保険 6万／副業の紹介 2万</span>
+ why:"まず年収の目標を決めます。会社員（E）と事業（S）の両方がある人は、サラリーの年収と事業の年収に分けます。次に、事業で月々いくら稼いでいるようになりたいかと、その内訳のイメージを書きます。",
+ goal:["年収の目標（サラリーと事業の両方がある人は、それぞれの年収）","事業で月々いくら稼いでいたいか","その内訳のイメージ（どこから毎月いくら）","そのほかに追いたいお金の目標（あれば）"],
+ html:()=>{const m=D.money,bOn=!!D.team.on,all=m.base==="all";return `<label class="lb">1. 年収の目標</label>
+  <div class="row"><label><input type="radio" name="mbase" data-radio="money.base" value="all"${all?" checked":""}> サラリー（E）と事業（S）の両方がある</label><label><input type="radio" name="mbase" data-radio="money.base" value="biz"${all?"":" checked"}> 事業だけ</label></div>
+  <div class="row">${all?`<label>サラリーの年収 ${inp("money.salary","n","","number")} 万円</label><span>＋</span>`:""}<label>事業の年収 ${inp("money.bizYear","n","","number")} 万円</label>${all?`<span>＝ 年収 <b id="mTot"></b> 万円</span>`:""}</div>
+  <label class="lb">2. 事業で、月々いくら稼いでいるようになりたい？</label>
+  <div class="row"><label>S収入（自分で動いて稼ぐ）月 ${inp("money.s","n","","number")} 万円</label>${bOn?`<label>B収入（自分が動かなくても入る）月 ${inp("money.b","n","","number")} 万円</label>`:""}</div>
+  ${bOn?"":`<span class="hint">B収入（自分が動かなくても入る収入）の欄は、最初の「チームをつくることも目指す」にチェックを入れると出ます</span>`}
+  <label class="lb">3. 内訳のイメージ（どこから毎月いくら）</label><span class="hint">例：転職の支援 15万／保険 6万／副業の紹介 2万</span>
   <div class="scroll"><table class="t"><tr><th style="width:55%">出どころ</th>${bOn?"<th>S／B</th>":""}<th>月額（万円）</th><th></th></tr>`+
-  D.money.items.map((x,i)=>`<tr><td>${inp(`money.items.${i}.n`,"w","出どころ")}</td>${bOn?`<td><select data-p="money.items.${i}.k"><option value="S"${x.k!=="B"?" selected":""}>S</option><option value="B"${x.k==="B"?" selected":""}>B</option></select></td>`:""}<td>${inp(`money.items.${i}.v`,"n","","number")}</td><td><button class="del" data-del="money.items.${i}">消す</button></td></tr>`).join("")+`</table></div><button class="add" data-add="money.items">行を足す</button>
-  <div class="row" style="margin-top:12px"><label>年収の目標 ${inp("money.total","n","","number")} 万円</label><label><select data-p="money.base"><option value="biz"${D.money.base==="biz"?" selected":""}>事業だけで</option><option value="all"${D.money.base==="all"?" selected":""}>サラリーと合わせて</option></select></label></div>
+  m.items.map((x,i)=>`<tr><td>${inp(`money.items.${i}.n`,"w","出どころ")}</td>${bOn?`<td><select data-p="money.items.${i}.k"><option value="S"${x.k!=="B"?" selected":""}>S</option><option value="B"${x.k==="B"?" selected":""}>B</option></select></td>`:""}<td>${inp(`money.items.${i}.v`,"n","","number")}</td><td><button class="del" data-del="money.items.${i}">消す</button></td></tr>`).join("")+`</table></div><button class="add" data-add="money.items">行を足す</button>
   <div class="box" id="moneyRes"></div>
-  <label class="lb">そのほかに追いたいお金の目標（あれば）</label><span class="hint">例：単月100万／B収入が3か月続けて20万／貯金300万</span>
-  ${D.money.other.map((o,i)=>`<div class="row">${inp(`money.other.${i}.n`,"w","目標")}</div>`).join("")}<button class="add" data-add="money.other">行を足す</button>`},
- ask:["S収入（自分で動いて稼ぐ収入）を毎月いくら","目指す人は、B収入（自分が動かなくても入る収入）を毎月いくら","その内訳（出どころごとの月額。例：転職の支援・保険・副業の紹介）","年収の目標と、その数え方（事業だけ／サラリーと合わせて）","そのほかに追いたいお金の目標（例：単月100万）"],
- ans:()=>{const m=D.money,c=moneyCalc();const L=[];if(m.s||(m.useB&&m.b))L.push(`・S収入 月${m.s||0}万${m.useB?`／B収入 月${m.b||0}万`:""}（事業で年${r1(c.biz)}万）`);
-  m.items.filter(x=>x.n.trim()||x.v).forEach(x=>L.push(`  - ${x.n.trim()||"（未記入）"}${m.useB?`（${x.k==="B"?"B":"S"}）`:""} 月${x.v||0}万`));
-  if(m.total)L.push(`・年収の目標 ${m.total}万（${m.base==="biz"?"事業だけで":"サラリーと合わせて"}）`);m.other.forEach(o=>{if(o.n.trim())L.push("・"+o.n.trim())});return L},
- tips:["S収入は休むと止まる。毎月決まって入る出どころがあると収入が安定する","単発で大きく稼ぐより、毎月コンスタントに入る額で目標を置く","自分で上げた売上と、手元に入る額は違う。手元に入る額で書く","内訳の合計が目標の月額とそろうように"]},
+  <label class="lb">4. そのほかに追いたいお金の目標（あれば）</label><span class="hint">例：単月100万／貯金300万</span>
+  ${m.other.map((o,i)=>`<div class="row">${inp(`money.other.${i}.n`,"w","目標")}</div>`).join("")}<button class="add" data-add="money.other">行を足す</button>`},
+ ask:["年収の目標（サラリーと事業の両方がある人は、サラリーの年収と事業の年収に分けて）","事業で、月々いくら稼いでいるようになりたいか（目指す人はB収入も）","その内訳のイメージ（例：転職の支援・保険・副業の紹介）","そのほかに追いたいお金の目標（例：単月100万）"],
+ ans:()=>{const m=D.money,c=moneyCalc();const L=[];
+  if(c.tot)L.push(c.all?`・年収の目標 ${r1(c.tot)}万（サラリー${r1(c.sal)}万＋事業${r1(c.by)}万）`:`・年収の目標 ${r1(c.tot)}万（事業だけ）`);
+  if(m.s||(D.team.on&&m.b))L.push(`・月々 S収入${m.s||0}万${D.team.on?`／B収入${m.b||0}万`:""}`);
+  m.items.filter(x=>x.n.trim()||x.v).forEach(x=>L.push(`  - ${x.n.trim()||"（未記入）"}${D.team.on?`（${x.k==="B"?"B":"S"}）`:""} 月${x.v||0}万`));
+  m.other.forEach(o=>{if(o.n.trim())L.push("・"+o.n.trim())});return L},
+ tips:["単発で大きく稼ぐより、毎月コンスタントに入る額で考える","自分で上げた売上と、手元に入る額は違う。手元に入る額で書く","月々の額×12が、事業の年収とそろうように","内訳の合計が月々の額とそろうように"]},
 {id:"team",ph:"2 1年の骨組み",c:"var(--red)",t:"チームの姿",min:8,
  why:"チームをつくることも目指す人は、チェックを入れて書きます。1年後、どれくらいの組織になっていたいか、そこにどんな人がいてほしいかを描きます。実在の人でなくてよく、「こんな人がいたら」と仮定して書きます。目指さない人は、このステップは飛ばして大丈夫です。",
  goal:["1年後のチームの人数（自分を除く）","一人ひとりがどんな人か（役割・エリア・職種・人柄）","どんな人を育てていたいか"],
@@ -318,12 +324,12 @@ const STEPS=[
  ans:()=>{const c=timeCalc();const t=D.time;return [`・事業に使えるのは週${r1(c.koma)}コマ・月${Math.round(c.month)}コマ（2時間1コマ）`,`・配分：`+Object.keys(SPL).map(k=>`${SPL[k].split("（")[0]} ${t.split[k]}%（月${Math.round(c.split[k])}コマ）`).join("／")]},
  tips:["残りの時間を全部使う計画は続かない。7割くらいが目安","チームを育てる時間は、最初から少しでも入れておく"]},
 {id:"work",ph:"3 時間と作業量",c:"var(--blue)",t:"作業量",min:5,
- why:"毎月かならず追いかける作業の数を決めます。結果（成約・収入）は月によってぶれますが、作業量は自分で決められます。毎週・毎月見るのはこの数です。",
- goal:["毎月追いかける作業と、その数","週あたりの数"],
- html:()=>`<div class="scroll"><table class="t"><tr><th style="width:55%">作業</th><th>月の数</th><th>週あたり</th><th></th></tr>`+
-  D.work.map((w,i)=>`<tr><td>${inp(`work.${i}.n`,"w","作業の名前")}</td><td>${inp(`work.${i}.m`,"n","","number")}</td><td id="wk${i}">${w.m?r1(num(w.m)/4.3):""}</td><td><button class="del" data-del="work.${i}">消す</button></td></tr>`).join("")+`</table></div><button class="add" data-add="work">行を足す</button>`,
+ why:"毎月かならず追いかける作業の数を決めます。月の数を入れると、週あたりの数と、12か月続けたときの年の合計が出ます。結果（成約・収入）は月によってぶれますが、作業量は自分で決められます。毎週・毎月見るのはこの数です。",
+ goal:["毎月追いかける作業と、その数","週あたりの数と、12か月続けたときの年の合計"],
+ html:()=>`<div class="scroll"><table class="t"><tr><th style="width:50%">作業</th><th>月の数</th><th>週あたり</th><th>年の合計（12か月）</th><th></th></tr>`+
+  D.work.map((w,i)=>`<tr><td>${inp(`work.${i}.n`,"w","作業の名前")}</td><td>${inp(`work.${i}.m`,"n","","number")}</td><td id="wk${i}">${w.m?r1(num(w.m)/4.3):""}</td><td id="wy${i}">${w.m?r1(num(w.m)*12):""}</td><td><button class="del" data-del="work.${i}">消す</button></td></tr>`).join("")+`</table></div><button class="add" data-add="work">行を足す</button>`,
  ask:["毎月かならず追いかける作業と、その数（例：インタビュー・デイツー・チームとの同席など）"],
- ans:()=>D.work.filter(w=>w.n.trim()&&w.m).map(w=>`・${w.n.trim()}：月${w.m}（週${r1(num(w.m)/4.3)}）`),
+ ans:()=>D.work.filter(w=>w.n.trim()&&w.m).map(w=>`・${w.n.trim()}：月${w.m}（週${r1(num(w.m)/4.3)}・年${r1(num(w.m)*12)}）`),
  tips:["お金の目標から逆算する：1件で手元にいくら入るか→月に何件要るか→そのために何回会うか","時間の配分のコマ数に収まっているかを確かめる","「1月から頑張る」ではなく、今月から数える"]},
 {id:"quarter",ph:"4 到達状態",c:"var(--ink)",t:"四半期の到達状態",min:5,
  why:"1月から始めて、3か月ごとにどんな状態になっていたいかを書きます。数字でも、状態の言葉でもかまいません。",
@@ -342,19 +348,17 @@ const STEPS=[
 ];
 function people(){if(!D.team.on)return[];return D.team.people.slice(0,Math.min(12,Math.max(0,num(D.team.n))))}
 function moneyRes(c){const m=D.money;const L=[];
- if(c.iS||c.iB)L.push((m.useB?`内訳の合計：S <b>${r1(c.iS)}万</b>（目標${num(m.s)}万）／B <b>${r1(c.iB)}万</b>（目標${num(m.b)}万）`:`内訳の合計：<b>${r1(c.iS)}万</b>（目標${num(m.s)}万）`)+((num(m.s)&&r1(c.iS)!==num(m.s))||(m.useB&&num(m.b)&&r1(c.iB)!==num(m.b))?`<br><span class="ng">内訳の合計と目標がずれています</span>`:""));
- if(c.tot||c.biz){L.push(`事業での年収：<b>${r1(c.biz)}万円</b>（${m.useB?"S＋B":"S収入"} の月額×12）`);
-  if(c.tot){if(m.base==="biz")L.push(c.gap>0?`<span class="ng">年収の目標まで、あと年${r1(c.gap)}万円（月${r1(c.gap/12)}万円）</span>`:`<span class="ok">年収の目標に届いています</span>`);
-   else L.push(c.gap>0?`サラリーでまかなう分：年${r1(c.gap)}万円（月${r1(c.gap/12)}万円）`:`<span class="ok">事業だけで年収の目標に届いています</span>`)}}
- return L.join("<br>")||"S収入・内訳・年収の目標を入れると、ここに比べた結果が出ます。"}
+ if(c.month){L.push(`月々の額×12＝<b>${r1(c.biz)}万円</b>`+(c.by?(Math.abs(c.biz-c.by)<0.05?`<span class="ok">（事業の年収とそろっています）</span>`:`<span class="ng">（事業の年収 ${r1(c.by)}万円と${r1(Math.abs(c.biz-c.by))}万円ちがいます）</span>`):""))}
+ if(c.iS||c.iB){const t=c.iS+c.iB;L.push(`内訳の合計：<b>月${r1(t)}万円</b>${D.team.on?`（S ${r1(c.iS)}万／B ${r1(c.iB)}万）`:""}`+(c.month&&Math.abs(t-c.month)>=0.05?`<span class="ng">（月々の額 ${r1(c.month)}万円とちがいます）</span>`:(c.month?`<span class="ok">（月々の額とそろっています）</span>`:"")))}
+ return L.join("<br>")||"年収・月々の額・内訳を入れると、ここでつじつまを確かめられます。"}
 function peopleHTML(){if(!D.team.on)return "";const n=Math.min(12,Math.max(0,num(D.team.n)));while(D.team.people.length<n)D.team.people.push(blankPerson());
  return D.team.people.slice(0,n).map((p,i)=>`<div class="person"><b>${i+1}人目</b><div class="grid2">${inp(`team.people.${i}.role`,"w","役割（育てている・リーダー候補など）")}${inp(`team.people.${i}.area`,"w","住んでいるエリア")}${inp(`team.people.${i}.kind`,"w","職種（医療職・一般職など）")}</div>${ta(`team.people.${i}.who`,"","どんな人？（人柄・年代・なぜ一緒にやっているか）")}</div>`).join("")}
 function updCalc(){const c=timeCalc();
  const tr=document.getElementById("timeRes");if(tr)tr.innerHTML=`<div class="res"><div><span>事業に回せる時間</span><b>${r1(c.use)}時間/週</b></div><div><span>コマ数（週）</span><b>${r1(c.koma)}</b></div><div><span>コマ数（月）</span><b>${Math.round(c.month)}</b></div></div>`;
  const sr=document.getElementById("splitRes");if(sr){const tot=Object.values(D.time.split).reduce((a,v)=>a+num(v),0);
   sr.innerHTML=Object.keys(SPL).map(k=>`${SPL[k]}：月<b>${Math.round(c.split[k])}</b>コマ`).join("<br>")+(tot!==100?`<br><span class="ng">合計が${tot}%です（100%にそろえてください）</span>`:"")}
- const mr=document.getElementById("moneyRes");if(mr)mr.innerHTML=moneyRes(moneyCalc());
- D.work.forEach((w,i)=>{const e=document.getElementById("wk"+i);if(e)e.textContent=w.m?r1(num(w.m)/4.3):""})}
+ const mc=moneyCalc();const mr=document.getElementById("moneyRes");if(mr)mr.innerHTML=moneyRes(mc);const mt=document.getElementById("mTot");if(mt)mt.textContent=r1(mc.tot);
+ D.work.forEach((w,i)=>{const e=document.getElementById("wk"+i);if(e)e.textContent=w.m?r1(num(w.m)/4.3):"";const y=document.getElementById("wy"+i);if(y)y.textContent=w.m?r1(num(w.m)*12):""})}
 function build(){let h="",ph="";
  STEPS.forEach((s,i)=>{if(s.ph!==ph){ph=s.ph;h+=`<div class="phase">${ph}</div>`}
   h+=`<section class="step" id="s${i}" style="--c:${s.c}"><h2>ステップ${i+1}　${s.t}<small>約${s.min}分</small></h2><p class="why">${s.why}</p><div class="goal"><b>このステップで明確にすること</b><ul>${s.goal.map(g=>`<li>${g}</li>`).join("")}</ul></div>${s.html()}
@@ -362,6 +366,8 @@ function build(){let h="",ph="";
   <div class="stools"><button class="pri" data-copy="${i}">このステップを文面でコピー</button><button data-copya="${i}">書き込みも含めてコピー</button></div></section>`});
  document.getElementById("steps").innerHTML=h;
  document.querySelectorAll(".who [data-p]").forEach(e=>e.value=get(e.dataset.p)??"");
+ document.getElementById("choices").innerHTML=`<b>はじめに選ぶこと</b>（あとから変えられます）<br>
+  <label><input type="checkbox" data-chk="team.on"${D.team.on?" checked":""}> チームをつくることも目指す</label>　→ ステップ4にB収入（自分が動かなくても入る収入）の欄、ステップ5にチームの姿の欄が出ます`;
  const tot=STEPS.reduce((a,s)=>a+s.min,0);
  document.getElementById("ov").innerHTML=`<tr><th>ステップ</th><th>明確にすること</th><th>時間</th></tr>`+STEPS.map((s,i)=>`<tr><td><a href="#s${i}">${i+1} ${s.t}</a></td><td>${s.goal.join("／")}</td><td>${s.min}分</td></tr>`).join("")+`<tr><td>合計</td><td></td><td>約${tot}分</td></tr>`;
  updCalc();upd()}
@@ -395,8 +401,8 @@ function planHTML(){const m=D.money,c=moneyCalc(),tc=timeCalc();const yr=esc(D.y
   <div class="p-theme-lb">THEME OF THE YEAR</div>
   <h2 class="p-theme mn">${E(D.theme.word,"年のテーマ")}</h2>
   ${D.theme.text.trim()?`<p class="p-theme-text">${esc(D.theme.text.trim())}</p>`:""}
-  <div class="p-kpis"><div><span>年収の目標</span><b>${fmt(m.total)}<small>万円</small></b><span style="letter-spacing:0">${m.total?(m.base==="biz"?"事業だけで":"サラリーと合わせて"):""}</span></div>
-   <div><span>S収入（月）</span><b>${fmt(m.s)}<small>万円</small></b></div>${m.useB?`<div><span>B収入（月）</span><b>${fmt(m.b)}<small>万円</small></b></div>`:`<div><span>事業の年収</span><b>${fmt(c.biz)}<small>万円</small></b></div>`}${D.team.on?`<div><span>チーム</span><b>${num(D.team.n)||"−"}<small>人</small></b></div>`:`<div><span>叶える夢</span><b>${D.dreams.filter(d=>d.n.trim()).length||"−"}<small>個</small></b></div>`}</div>
+  <div class="p-kpis"><div><span>年収の目標</span><b>${fmt(c.tot)}<small>万円</small></b><span style="letter-spacing:0">${c.tot?(c.all?`サラリー${r1(c.sal)}万＋事業${r1(c.by)}万`:"事業だけ"):""}</span></div>
+   <div><span>事業の年収</span><b>${fmt(c.by)}<small>万円</small></b></div><div><span>${D.team.on?"S＋B（月）":"事業の月収"}</span><b>${fmt(c.month)}<small>万円</small></b>${D.team.on?`<span style="letter-spacing:0">S${r1(num(m.s))}万・B${r1(num(m.b))}万</span>`:""}</div>${D.team.on?`<div><span>チーム</span><b>${num(D.team.n)||"−"}<small>人</small></b></div>`:`<div><span>叶える夢</span><b>${D.dreams.filter(d=>d.n.trim()).length||"−"}<small>個</small></b></div>`}</div>
   <div class="p-sec">${head("01","1年後の情景")}<div class="p-scene mn">${E(D.scene,"1年後の情景")}</div></div>
   <div class="p-sec">${head("02","ありたい状態")}<div class="p-wheel"><div>${radar()}</div><div class="p-areas">${WHEEL.map(k=>{const w=D.wheel[k];return `<div class="p-area"><b>${k}</b><em>${w.now||"−"} → ${w.goal||"−"}</em><p>${E(w.text,"−")}</p></div>`}).join("")}</div></div></div>
   ${foot(1)}</section>`;
@@ -413,9 +419,9 @@ function planHTML(){const m=D.money,c=moneyCalc(),tc=timeCalc();const yr=esc(D.y
   </div>
   <div class="p-2col">
    <div class="p-sec">${head("04","お金の目標")}
-    <div style="display:flex;gap:6mm;align-items:baseline"><div><span style="font-size:7.5pt;color:var(--p-sub);letter-spacing:.15em">S収入（月）</span><div class="p-big">${fmt(m.s)}<small>万円</small></div></div>${m.useB?`<div><span style="font-size:7.5pt;color:var(--p-sub);letter-spacing:.15em">B収入（月）</span><div class="p-big" style="color:var(--p-gold)">${fmt(m.b)}<small>万円</small></div></div>`:""}</div>
+    <div style="display:flex;gap:6mm;align-items:baseline"><div><span style="font-size:7.5pt;color:var(--p-sub);letter-spacing:.15em">S収入（月）</span><div class="p-big">${fmt(m.s)}<small>万円</small></div></div>${D.team.on?`<div><span style="font-size:7.5pt;color:var(--p-sub);letter-spacing:.15em">B収入（月）</span><div class="p-big" style="color:var(--p-gold)">${fmt(m.b)}<small>万円</small></div></div>`:""}</div>
     ${items.length?`<div class="p-money-bar">${items.map((x,i)=>`<div style="width:${num(x.v)/itot*100}%;background:${pal[i%pal.length]}">${num(x.v)/itot>.12?esc(x.n.trim()):""}</div>`).join("")}</div>
-    <table class="p-tbl">${items.map((x,i)=>`<tr><td><span class="p-tag" style="background:${pal[i%pal.length]}">${m.useB?(x.k==="B"?"B":"S"):"&nbsp;"}</span>${esc(x.n.trim())}</td><td class="r">月 ${r1(num(x.v))}万</td></tr>`).join("")}<tr><td style="color:var(--p-sub)">合計</td><td class="r"><b>月 ${r1(itot)}万</b></td></tr></table>`:`<p class="p-empty">内訳は未記入</p>`}
+    <table class="p-tbl">${items.map((x,i)=>`<tr><td><span class="p-tag" style="background:${pal[i%pal.length]}">${D.team.on?(x.k==="B"?"B":"S"):"&nbsp;"}</span>${esc(x.n.trim())}</td><td class="r">月 ${r1(num(x.v))}万</td></tr>`).join("")}<tr><td style="color:var(--p-sub)">合計</td><td class="r"><b>月 ${r1(itot)}万</b></td></tr></table>`:`<p class="p-empty">内訳は未記入</p>`}
     ${others.length?`<div style="margin-top:3mm;font-size:8.5pt"><b style="color:var(--p-navy)">そのほかの目標</b><ul style="margin:1mm 0 0;padding-left:4mm">${others.map(o=>`<li>${esc(o.n.trim())}</li>`).join("")}</ul></div>`:""}
    </div>
    <div class="p-sec">${head("05","時間の配分")}
@@ -431,7 +437,7 @@ function planHTML(){const m=D.money,c=moneyCalc(),tc=timeCalc();const yr=esc(D.y
  const p3=`<section class="sheet">
   <div class="p-sec">${head("06","四半期の到達状態")}<div class="p-road">${Q.map(([k,n])=>`<div class="p-q"><b>${n}</b><p>${E(D.quarter[k],"−")}</p></div>`).join("")}</div></div>
   <div class="p-2col">
-   <div class="p-sec">${head("07","毎月の作業量")}${works.length?`<table class="p-work">${works.map(w=>`<tr><td>${esc(w.n.trim())}</td><td class="r">月 ${esc(w.m)}<small>　週 ${r1(num(w.m)/4.3)}</small></td></tr>`).join("")}</table>`:`<p class="p-empty">未記入</p>`}</div>
+   <div class="p-sec">${head("07","毎月の作業量")}${works.length?`<table class="p-work">${works.map(w=>`<tr><td>${esc(w.n.trim())}</td><td class="r">月 ${esc(w.m)}<small>　週 ${r1(num(w.m)/4.3)}・年 ${r1(num(w.m)*12)}</small></td></tr>`).join("")}</table>`:`<p class="p-empty">未記入</p>`}</div>
    <div class="p-sec">${head("08","続ける習慣")}${hab.length?`<ul style="margin:0;padding-left:4.5mm;font-size:9.5pt;line-height:1.9">${hab.map(h=>`<li>${esc(h.replace(/^[・\-]\s*/,""))}</li>`).join("")}</ul>`:`<p class="p-empty">未記入</p>`}</div>
   </div>
   ${D.team.on?`<div class="p-sec">${head("09",`チームの姿${num(D.team.n)?`　<span style="font-size:9pt;color:var(--p-sub);font-weight:400">${num(D.team.n)}人（自分を除く）</span>`:""}`)}
@@ -445,7 +451,7 @@ function showPlan(on){document.body.classList.toggle("show-plan",on);if(on){docu
 
 document.addEventListener("input",e=>{const p=e.target.dataset.p;if(!p)return;let v=e.target.value;if(p==="year")v=num(v)||D0().year;set(p,v);save();updCalc();upd()});
 document.addEventListener("change",e=>{const p=e.target.dataset.p;if(!p)return;if(p==="team.n"){document.getElementById("people").innerHTML=peopleHTML();save()}if(e.target.tagName==="SELECT"){set(p,e.target.value);save();updCalc();upd()}});
-document.addEventListener("change",e=>{const c=e.target.dataset.chk;if(!c)return;set(c,e.target.checked);save();const y=scrollY;build();scrollTo(0,y)});
+document.addEventListener("change",e=>{if(e.target.dataset.radio){set(e.target.dataset.radio,e.target.value);save();const y=scrollY;build();scrollTo(0,y);return}const c=e.target.dataset.chk;if(!c)return;set(c,e.target.checked);save();const y=scrollY;build();scrollTo(0,y)});
 document.addEventListener("click",e=>{const b=e.target;
  if(b.dataset.add){const p=b.dataset.add;get(p).push(p==="dreams"?blankDream():p==="work"?{n:"",m:""}:p==="money.items"?{n:"",k:"S",v:""}:{n:""});save();const y=scrollY;build();scrollTo(0,y)}
  else if(b.dataset.del){const ks=b.dataset.del.split(".");const i=+ks.pop();get(ks.join(".")).splice(i,1);save();const y=scrollY;build();scrollTo(0,y)}
