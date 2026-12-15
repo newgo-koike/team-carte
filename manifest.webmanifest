@@ -1,7 +1,7 @@
 {
-  "name": "Team Karte",
-  "short_name": "Team Karte",
-  "description": "チームの育成管理",
+  "name": "Road to Fast Track",
+  "short_name": "Fast Track",
+  "description": "チーム育成と実績",
   "id": "/team-carte/",
   "start_url": "./",
   "scope": "./",
